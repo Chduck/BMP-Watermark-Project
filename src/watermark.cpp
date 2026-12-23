@@ -18,7 +18,7 @@ void applyWatermark(ImageBMP& base, const ImageBMP& mark) {
     int startY = base.getHeight() - mark.getHeight();
 
     if (startX < 0 || startY < 0) {
-        throw std::runtime_error("Watermark can not inside in images!");
+        throw std::runtime_error("Watermark does not fit inside the image!");
     }
 
     for (int y = 0; y < mark.getHeight(); ++y) {
