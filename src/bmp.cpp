@@ -54,15 +54,15 @@ std::uint32_t getImageSize(int width, int height) {
 BmpHeader readHeader(std::ifstream& input) {
     BmpHeader header;
     if (!input.read(reinterpret_cast<char*>(&header), sizeof(header))) {
-        throw std::runtime_error("Can not read header BMP.");
+        throw std::runtime_error("Cannot read BMP header.");
     }
     if (header.bfType[0] != 'B' || header.bfType[1] != 'M' ||
         header.biSize != 40 || header.biPlanes != 1 ||
         header.biBitCount != 24 || header.biCompression != 0) {
-        throw std::runtime_error("Nees 24-bits BMP v3!");
+        throw std::runtime_error("Needs 24-bits BMP v3!");
     }
     if (header.bfOffBits < sizeof(header) || header.biHeight == INT32_MIN) {
-        throw std::runtime_error("Invalid header BMP!");
+        throw std::runtime_error("Invalid BMP header!");
     }
 
     return header;
@@ -74,7 +74,7 @@ ImageBMP::ImageBMP(int w, int h, Pixel color) {
     getImageSize(w, h); // Проверяем размеры до выделения памяти
     width = w;
     height = h;
-    pixels.assign(static_cast<std::size_t>(width * height), color);
+    pixels.assign(static_cast<std::size_t>(width) * height, color);
 }
 
 int ImageBMP::getWidth() const {
@@ -91,10 +91,10 @@ int ImageBMP::getBitCount() const {
 
 std::size_t ImageBMP::index(int x, int y) const {
     if (x < 0 || x >= width || y < 0 || y >= height) {
-        throw std::out_of_range("Pixel out of range images!");
+        throw std::out_of_range("Pixel is out of range!");
     }
 
-    return static_cast<std::size_t>(y * width + x);
+    return static_cast<std::size_t>(y) * width + x;
 }
 
 Pixel ImageBMP::getPixel(int x, int y) const {
@@ -108,7 +108,7 @@ void ImageBMP::setPixel(int x, int y, Pixel color) {
 void ImageBMP::load(const std::string& filename) {
     std::ifstream input(filename, std::ios::binary);
     if (!input.is_open()) {
-        throw std::runtime_error("Can not open file " + filename);
+        throw std::runtime_error("Cannot open file " + filename);
     }
 
     BmpHeader header = readHeader(input);
@@ -119,21 +119,21 @@ void ImageBMP::load(const std::string& filename) {
     //Проверяем длину файла до создания вектора
     input.seekg(0, std::ios::end);
     if (input.tellg() < header.bfOffBits + size) {
-        throw std::runtime_error("В BMP не хватает данных для всех строк.");
+        throw std::runtime_error("The BMP is missing data for some of the rows.");
     }
 
     // Пиксели могут начинаться позже 54го байта.
     input.seekg(header.bfOffBits);
-    std::vector<Pixel> newPixels(static_cast<std::size_t>(w * h));
+    std::vector<Pixel> newPixels(static_cast<std::size_t>(w) * h);
     int padding = getPadding(w);
     for (int row = 0; row < h; ++row) {
         //Если высота положительная - в файле идёт нижняя строка
         int y = header.biHeight > 0 ? h - 1 - row : row;
-        Pixel* line = newPixels.data() + y * w;
+        Pixel* line = newPixels.data() + static_cast<std::size_t>(y) * w;
         input.read(reinterpret_cast<char*>(line), 3LL * w);
         input.ignore(padding);
         if (!input.good()) {
-            throw std::runtime_error("Can not read string BMP.");
+            throw std::runtime_error("Cannot read BMP string.");
         }
     }
 
@@ -153,7 +153,7 @@ void ImageBMP::save(const std::string& filename) const {
 
     std::ofstream output(filename, std::ios::binary);
     if (!output.is_open()) {
-        throw std::runtime_error("Can not create file " + filename);
+        throw std::runtime_error("Cannot create file " + filename);
     }
     output.write(reinterpret_cast<const char*>(&header), sizeof(header));
 
@@ -161,14 +161,14 @@ void ImageBMP::save(const std::string& filename) const {
     int padding = getPadding(width);
     const char zeros[3] = {};
     for (int y = height - 1; y >= 0; --y) {
-        const Pixel* line = pixels.data() + y * width;
+        const Pixel* line = pixels.data() + static_cast<std::size_t>(y) * width;
         output.write(reinterpret_cast<const char*>(line), 3LL * width);
         output.write(zeros, padding);
     }
 
     output.close();
     if (!output) {
-        throw std::runtime_error("Can not write file " + filename);
+        throw std::runtime_error("Cannot write file " + filename);
     }
 }
 
