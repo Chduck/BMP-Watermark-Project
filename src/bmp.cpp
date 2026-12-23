@@ -171,5 +171,3 @@ void ImageBMP::save(const std::string& filename) const {
         throw std::runtime_error("Cannot write file " + filename);
     }
 }
-
-
